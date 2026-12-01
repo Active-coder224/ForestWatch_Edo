@@ -1,0 +1,25 @@
+# Python environments and caches
+.venv/
+**/.venv/
+__pycache__/
+*.pyc
+
+# Editor / tool settings
+.vscode/
+.claude/
+**/.claude/
+
+# Large Sentinel-2 GeoTIFFs (> 100 MB, GitHub's limit). Re-create them with:
+#   python edo_forest_analysis.py --project YOUR_GCP_PROJECT_ID --export
+Script/data/edo_s2_baseline_rgb.tif
+Script/data/edo_s2_recent_rgb.tif
+
+# GDAL / QGIS side files
+*.aux.xml
+*.qgz~
+*.qgs~
+QGIS/*.gpkg-shm
+QGIS/*.gpkg-wal
+
+# Intermediate story images (re-create with render_story_images.py inside QGIS)
+Script/story/img_src/

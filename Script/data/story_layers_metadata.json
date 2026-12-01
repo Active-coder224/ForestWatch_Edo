@@ -1,0 +1,17 @@
+{
+  "run_utc": "2026-12-01T09:53:28+00:00",
+  "hansen_asset": "UMD/hansen/global_forest_change_2025_v1_13",
+  "wdpa_asset": "WCMC/WDPA/current/polygons",
+  "radd_asset": "projects/radar-wur/raddalert/v1",
+  "radd_window": [
+    "2026-05-20",
+    "2026-11-16"
+  ],
+  "parameters": {
+    "out": "data",
+    "tree_cover": 30,
+    "recent_start": 2018,
+    "alert_days": 180,
+    "tiles": 4
+  }
+}

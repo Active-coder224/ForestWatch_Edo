@@ -1,0 +1,778 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ForestWatch Edo</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="A satellite story of forest-cover loss in Edo State, Nigeria, 2001–2025: where the forest is going, how fast, and where to act first.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>/*LEAFLET_CSS*/</style>
+<style>
+/* Layout: a sticky map stage on the right, a scrolling column of story "field notes" on the left;
+   on phones the map sticks to the top half and the notes scroll beneath it. */
+:root {
+  --bg: #f3f6f2;          /* page: pale leaf-grey */
+  --paper: #ffffff;       /* story cards */
+  --ink: #15221a;         /* text: forest-floor black */
+  --muted: #56655b;
+  --rule: #d5ddd5;
+  --canopy: #3f7d3c;      /* standing forest */
+  --canopy-soft: #7fb77e;
+  --loss: #d7301f;        /* recent loss, same red as the printed maps */
+  --loss-old: #c9b07a;    /* older loss */
+  --hot: #5c0011;         /* priority hotspots */
+  --alert: #7b1fa2;       /* radar alerts */
+  --accent: #1f3b2d;      /* header green from the print maps */
+  --chip: #e7eee6;
+  --focus: #e07b00;
+  --display: "Barlow Condensed", "Arial Narrow", "Roboto Condensed", sans-serif;
+  --body: "Source Sans 3", "Segoe UI", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0e1511; --paper: #16211b; --ink: #e6eee7; --muted: #9db0a2; --rule: #2a3a30;
+  --canopy: #8cc98a; --canopy-soft: #5f9a5d; --loss: #ff6a4d; --loss-old: #c2a86e; --hot: #ff9aa8;
+  --alert: #c77dde; --accent: #a8d5a5; --chip: #22302a; --focus: #ffb14a; color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #0e1511; --paper: #16211b; --ink: #e6eee7; --muted: #9db0a2; --rule: #2a3a30;
+  --canopy: #8cc98a; --canopy-soft: #5f9a5d; --loss: #ff6a4d; --loss-old: #c2a86e; --hot: #ff9aa8;
+  --alert: #c77dde; --accent: #a8d5a5; --chip: #22302a; --focus: #ffb14a; color-scheme: dark; }
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { background: var(--bg); color: var(--ink); }
+body { font-family: var(--body); font-size: 17px; line-height: 1.55; }
+h1, h2, h3 { font-family: var(--display); font-weight: 700; line-height: 1.05; letter-spacing: .01em; text-wrap: balance; margin: 0; }
+p { margin: 0; }
+a { color: var(--canopy); }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.mono { font-family: var(--mono); font-size: .86em; }
+.num { font-variant-numeric: tabular-nums; }
+
+/* ---------- top bar ---------- */
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 1001; background: var(--accent); }
+.topbar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 1000; background: #1f3b2d; color: #e8f1e8;
+  display: flex; align-items: center; gap: 16px; padding-block: 8px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.brand { font-family: var(--display); font-size: 1.25rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; }
+.brand span { color: #a5d6a7; }
+.progress { flex: 1; min-width: 0; display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
+.progress button { flex: 0 0 auto; border: 0; background: transparent; color: #b9cdbb; font: 600 .78rem/1 var(--body);
+  letter-spacing: .08em; text-transform: uppercase; padding: 6px 8px; border-radius: 4px; cursor: pointer; }
+.progress button[aria-current="true"] { background: #e8f1e8; color: #1f3b2d; }
+
+/* ---------- story / map grid ---------- */
+.stage { display: grid; grid-template-columns: minmax(340px, 42%) minmax(0, 1fr); }
+.stage > *, .step > * { min-width: 0; max-width: 100%; }
+.zlow .town.minor { display: none; }
+.story { padding-block: 24px 40vh; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: 16px;
+  display: flex; flex-direction: column; gap: 46vh; min-width: 0; }
+.mapwrap { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 46px); height: calc(100vh - 46px - env(safe-area-inset-top, 0px)); min-width: 0; }
+#map { position: absolute; inset: 0; background: #e9ece8; }
+.step { background: var(--paper); border: 1px solid var(--rule); border-radius: 6px; padding: 22px 22px 20px;
+  display: flex; flex-direction: column; gap: 12px; min-width: 0; transition: border-color .3s, box-shadow .3s; }
+.step.active { border-color: var(--canopy); box-shadow: 0 6px 24px rgba(20,40,25,.10); }
+.kicker { font: 600 .78rem/1.2 var(--body); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+.step h2 { font-size: 2.1rem; }
+.step h3 { font-size: 1.25rem; letter-spacing: .03em; }
+.lede { font-size: 1.12rem; }
+.big { display: flex; flex-wrap: wrap; gap: 18px 28px; }
+.big div { display: flex; flex-direction: column; min-width: 0; }
+.big b { font-family: var(--display); font-size: 2.6rem; line-height: 1; font-weight: 700; font-variant-numeric: tabular-nums; }
+.big small { color: var(--muted); font-size: .88rem; max-width: 18ch; }
+.c-loss { color: var(--loss); } .c-canopy { color: var(--canopy); } .c-hot { color: var(--hot); } .c-alert { color: var(--alert); }
+.note { font-size: .88rem; color: var(--muted); border-left: 3px solid var(--rule); padding-left: 10px; }
+.why { background: var(--chip); border-radius: 4px; padding: 10px 12px; font-size: .95rem; }
+.why b { font-family: var(--display); letter-spacing: .05em; text-transform: uppercase; font-size: .9rem; margin-right: 6px; }
+
+/* cover */
+.cover h1 { font-size: clamp(2.6rem, 5.6vw, 4.4rem); text-transform: uppercase; letter-spacing: .02em; }
+.cover .lede { font-size: 1.2rem; }
+.byline { font-size: .85rem; color: var(--muted); }
+
+/* controls */
+.seg { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+.seg button, .chips button { border: 1px solid var(--rule); background: var(--paper); color: var(--ink); font: 600 .86rem/1 var(--body);
+  padding: 8px 12px; border-radius: 999px; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chips button { display: inline-flex; align-items: center; gap: 6px; }
+.chips button[aria-pressed="false"] { opacity: .45; }
+.sw { width: 12px; height: 12px; border-radius: 2px; display: inline-block; flex: 0 0 auto; }
+label.range { display: flex; flex-direction: column; gap: 4px; font-size: .9rem; color: var(--muted); }
+input[type=range] { width: 100%; accent-color: var(--canopy); }
+
+/* charts and tables */
+.chart { width: 100%; height: auto; display: block; }
+.chart text { fill: var(--muted); font: 11px var(--body); }
+.chart .lab { fill: var(--ink); }
+.readout { min-height: 1.5em; font-size: .92rem; }
+.tablewrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: .88rem; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--rule); white-space: nowrap; }
+th { font: 600 .74rem/1.2 var(--body); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+td.r, th.r { text-align: right; }
+tr.go { cursor: pointer; } tr.go:hover td { background: var(--chip); }
+.bar { height: 8px; background: var(--loss); border-radius: 2px; }
+.pill { display: inline-block; font: 600 .72rem/1 var(--body); padding: 4px 7px; border-radius: 999px; letter-spacing: .04em; }
+.pill.new { background: #ead3f2; color: #4a1061; } .pill.int { background: #fbd5ce; color: #7d1306; }
+.pill.per { background: #fde3cf; color: #7a3b00; } .pill.dim { background: #d9e8f2; color: #1d4d6b; }
+ol.pipe { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0; counter-reset: p; }
+ol.pipe li { position: relative; padding: 4px 0 14px 34px; font-size: .93rem; display: flex; flex-direction: column; gap: 2px; }
+ol.pipe li::before { counter-increment: p; content: counter(p); position: absolute; left: 0; top: 4px; width: 22px; height: 22px; border-radius: 50%;
+  background: var(--canopy); color: var(--paper); font: 700 .8rem/22px var(--body); text-align: center; }
+ol.pipe li:not(:last-child)::after { content: ""; position: absolute; left: 10px; top: 28px; bottom: 2px; width: 2px; background: var(--rule); }
+ol.pipe b { font-family: var(--mono); font-size: .86rem; font-weight: 500; }
+.pipe-tag { align-self: flex-start; font: 600 .68rem/1 var(--body); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+table.brief td { white-space: normal; vertical-align: top; } table.brief td:first-child { font-weight: 600; width: 38%; }
+ol.recs { margin: 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: 8px; }
+ul.plain { margin: 0; padding-left: 1.1em; display: flex; flex-direction: column; gap: 4px; }
+
+/* before/after */
+.compare { position: relative; width: 100%; aspect-ratio: 1 / 1; max-width: 100%; overflow: hidden; border-radius: 4px; background: #222; }
+.compare img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.compare .after { clip-path: inset(0 0 0 var(--cut, 50%)); }
+.compare .chg { clip-path: inset(0 0 0 var(--cut, 50%)); mix-blend-mode: normal; }
+.compare .handle { position: absolute; top: 0; bottom: 0; left: var(--cut, 50%); width: 2px; background: #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.4); pointer-events: none; }
+.compare .tag { position: absolute; top: 8px; font: 700 .8rem/1 var(--display); letter-spacing: .1em; color: #fff; background: rgba(15,30,20,.75); padding: 5px 8px; border-radius: 3px; }
+.compare .tag.l { left: 8px; } .compare .tag.r { right: 8px; }
+
+/* map furniture */
+.legend { position: absolute; z-index: 500; left: 12px; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); max-width: min(320px, calc(100% - 24px));
+  background: color-mix(in srgb, var(--paper) 94%, transparent); color: var(--ink); border: 1px solid var(--rule); border-radius: 6px; padding: 10px 12px; font-size: .82rem;
+  display: flex; flex-direction: column; gap: 6px; }
+.legend h4 { margin: 0; font: 700 .9rem/1.1 var(--display); letter-spacing: .06em; text-transform: uppercase; }
+.legend .row { display: flex; align-items: center; gap: 8px; }
+.legend .ramp { display: flex; } .legend .ramp span { flex: 1; height: 10px; }
+.legend .ticks { display: flex; justify-content: space-between; font-size: .72rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.mapnote { position: absolute; z-index: 500; right: 12px; top: 12px; max-width: 260px; background: rgba(21,34,26,.86); color: #eef5ee; font-size: .8rem; padding: 6px 9px; border-radius: 4px; }
+.leaflet-container { font-family: var(--body); }
+.leaflet-popup-content-wrapper { border-radius: 6px; }
+.leaflet-popup-content { margin: 12px 14px; font-size: .86rem; line-height: 1.4; color: #15221a; }
+.leaflet-popup-content h5 { margin: 0 0 4px; font: 700 1rem/1.1 "Barlow Condensed", sans-serif; letter-spacing: .03em; }
+.leaflet-popup-content table { font-size: .8rem; } .leaflet-popup-content td { padding: 2px 6px 2px 0; border: 0; }
+.town { font: 700 12px/1 "Source Sans 3", sans-serif; color: #111; text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 2px #fff; white-space: nowrap; }
+.town i { display: inline-block; width: 6px; height: 6px; background: #111; border: 1px solid #fff; border-radius: 50%; margin-right: 4px; vertical-align: 1px; }
+.town.city { font-size: 14px; } .town.city i { border-radius: 1px; width: 8px; height: 8px; }
+.pin { width: 24px; height: 24px; border-radius: 50%; background: var(--hot); color: #fff; font: 700 12px/24px "Source Sans 3", sans-serif; text-align: center; border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.4); }
+.lgalab { font: 600 10.5px/1 "Barlow Condensed", sans-serif; letter-spacing: .08em; text-transform: uppercase; color: #2a2a2a; text-shadow: 0 0 3px #fff, 0 0 2px #fff; white-space: nowrap; }
+.loading { position: absolute; inset: 0; display: grid; place-items: center; z-index: 600; background: #e9ece8; color: #1f3b2d; font: 600 1rem var(--body); }
+
+footer { grid-column: 1 / -1; background: #1f3b2d; color: #d7e6dc; padding-block: 28px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); font-size: .85rem; }
+footer .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px; max-width: 1200px; }
+footer h4 { margin: 0 0 6px; font: 700 1rem/1.1 var(--display); letter-spacing: .06em; text-transform: uppercase; color: #fff; }
+footer a { color: #a5d6a7; }
+
+@media (max-width: 860px) {
+  body { font-size: 16px; }
+  .stage { grid-template-columns: minmax(0, 1fr); }
+  .mapwrap { grid-row: 1; height: 48vh; top: calc(env(safe-area-inset-top, 0px) + 44px); z-index: 5; }
+  .story { padding-right: max(16px, env(safe-area-inset-right, 0px)); gap: 30vh; padding-block: 16px 30vh; }
+  .step h2 { font-size: 1.8rem; }
+  .big b { font-size: 2.1rem; }
+  .legend { font-size: .7rem; padding: 6px 8px; max-width: 58%; max-height: 42%; overflow: auto; gap: 3px; left: 8px; bottom: 22px; }
+  .legend h4 { font-size: .78rem; }
+  .leaflet-control-attribution { font-size: 9px; max-width: 100%; }
+  .mapnote { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .step { transition: none; } }
+</style>
+
+<header class="topbar">
+  <div class="brand">ForestWatch <span>Edo</span></div>
+  <nav class="progress" id="progress" aria-label="Story chapters"></nav>
+</header>
+
+<div class="stage">
+  <main class="story" id="story">
+
+    <section class="step cover" id="start" data-ch="cover">
+      <div class="kicker">Wale Lab Climate &amp; Sustainability Innovation Hackathon 2026 · ForestWatch Nigeria</div>
+      <h1>Edo is losing its forest</h1>
+      <p class="lede">Satellites have watched Edo State's forests every year since 2000. This story follows that record: what was there, what is left, where loss is speeding up, and which places need someone on the ground first.</p>
+      <div class="big">
+        <div><b class="c-loss num" data-v="lostTotal">–</b><small>hectares of tree cover lost, 2001–2025</small></div>
+        <div><b class="c-loss num" data-v="lostPct">–</b><small>of the forest that stood in 2000</small></div>
+        <div><b class="c-canopy num" data-v="remainHa">–</b><small>hectares still standing in 2025</small></div>
+      </div>
+      <p class="byline">Map: Sentinel-2 true colour, Nov 2024 – Mar 2025. Scroll to begin, or jump to a chapter above.</p>
+    </section>
+
+    <section class="step" id="baseline" data-ch="baseline">
+      <div class="kicker">1 · The baseline</div>
+      <h2>A third of the canopy is gone</h2>
+      <p>In 2000, about <b class="num" data-v="f2000">–</b> ha of Edo had a tree canopy of 30% or more. By the end of 2025, <b class="num c-canopy" data-v="remainPct">–</b> of it was still standing. The rest was cleared, burnt or harvested, most of it in the south and centre of the state.</p>
+      <div class="seg" role="group" aria-label="Forest year">
+        <button type="button" data-status="2000" aria-pressed="false">Forest in 2000</button>
+        <button type="button" data-status="2025" aria-pressed="true">What happened by 2025</button>
+      </div>
+      <p class="note">Forest here means Hansen Global Forest Change tree cover of at least 30% in 2000, mapped at 30 m. Plantations count as tree cover, so loss includes plantation harvest.</p>
+    </section>
+
+    <section class="step" id="pace" data-ch="pace">
+      <div class="kicker">2 · The pace</div>
+      <h2>Clearing has not slowed down</h2>
+      <p>Every year since 2014 Edo has lost more than 12,000 ha. The eight years from 2018 to 2025 account for <b class="num c-loss" data-v="recentShare">–</b> of all loss recorded since 2001.</p>
+      <svg class="chart" id="yearChart" viewBox="0 0 520 230" role="img" aria-label="Bar chart of tree-cover loss per year in Edo State, 2001 to 2025"></svg>
+      <p class="readout" id="yearReadout" aria-live="polite">Hover or tap a bar for the yearly total.</p>
+      <p class="note">The University of Maryland reprocessed 2011 onwards with an updated method, so part of the step up after 2010 may come from the method change rather than more clearing. Our trend comparisons use 2018–2025 only.</p>
+    </section>
+
+    <section class="step" id="lgas" data-ch="lgas">
+      <div class="kicker">3 · Where it happens</div>
+      <h2>Loss is concentrated in five LGAs</h2>
+      <p>Uhunmwonde, Orhionmwon and Ovia North-East each lost more than 29,000 ha between 2018 and 2025. Switch the measure to see which LGAs have lost the biggest share of their forest, or where loss is accelerating. Tap an LGA for its numbers.</p>
+      <div class="seg" role="group" aria-label="LGA measure">
+        <button type="button" data-lga="recent" aria-pressed="true">Hectares lost 2018–25</button>
+        <button type="button" data-lga="pct" aria-pressed="false">% of 2000 forest lost</button>
+        <button type="button" data-lga="change" aria-pressed="false">Speeding up?</button>
+      </div>
+      <div class="tablewrap"><table id="lgaTable"></table></div>
+    </section>
+
+    <section class="step" id="hotspots" data-ch="hotspots">
+      <div class="kicker">4 · Hotspots</div>
+      <h2>Hotspots that are statistically real</h2>
+      <p>We divided Edo into <b class="num" data-v="cells">–</b> grid cells of about 2.2 × 2.2 km and tested each one with the Getis-Ord Gi* statistic. A cell is a hotspot only when it and its neighbours together lost far more than chance would explain. <b class="num c-hot" data-v="giCells">–</b> cells pass that test after correcting for testing thousands of cells at once.</p>
+      <div class="big">
+        <div><b class="c-hot num" data-v="p1">–</b><small>Priority 1: hotspot, and loss still growing</small></div>
+        <div><b class="num" data-v="p1ha">–</b><small>hectares lost in Priority 1 cells, 2018–25</small></div>
+      </div>
+      <div class="seg" role="group" aria-label="Cell display">
+        <button type="button" data-cells="priority" aria-pressed="true">Priority tiers</button>
+        <button type="button" data-cells="loss" aria-pressed="false">Raw loss per cell</button>
+      </div>
+      <div class="why"><b>Why it matters</b>A single bad year can make a cell look red. Gi* asks whether a whole neighbourhood is losing forest, so patrol teams are sent to real clusters instead of noise.</div>
+    </section>
+
+    <section class="step" id="trends" data-ch="trends">
+      <div class="kicker">5 · Getting worse</div>
+      <h2>Where loss is new or accelerating</h2>
+      <p>We compared two equal four-year periods, 2018–21 and 2022–25, for every cell. Most old hotspots are easing, but <b class="num c-loss" data-v="intCells">–</b> cells are losing forest faster than before, and <b class="num" data-v="newCells">–</b> cells had almost no loss before 2022 and now do.</p>
+      <div class="chips" id="trendChips" role="group" aria-label="Trend classes"></div>
+      <p class="readout" id="trendReadout"></p>
+      <p class="note">Orhionmwon (+29%) and Igueben (+55%) are the LGAs where loss in 2022–25 clearly exceeded 2018–21.</p>
+    </section>
+
+    <section class="step" id="reserves" data-ch="reserves">
+      <div class="kicker">6 · Protected on paper</div>
+      <h2>Forest reserves are losing faster than the rest of the state</h2>
+      <div class="big">
+        <div><b class="c-loss num" data-v="paShare">–</b><small>of 2018–25 loss happened inside forest reserves</small></div>
+        <div><b class="num" data-v="paArea">–</b><small>of Edo's land area is in reserves</small></div>
+      </div>
+      <p>Reserves should be the safest forest in the state. Instead they hold more than their share of recent clearing. Sapoba, Ekiadolor and Ebor have each lost more than half the forest they had in 2000. Tap a reserve on the map for its record.</p>
+      <div class="tablewrap"><table id="paTable"></table></div>
+      <p class="note">Boundaries: World Database on Protected Areas (WDPA). Part of the clearing in some reserves, including Okomu Forest Reserve, may be inside licensed plantation concessions; this needs checking against Forestry Commission records.</p>
+    </section>
+
+    <section class="step" id="space" data-ch="space">
+      <div class="kicker">7 · Seen from space</div>
+      <h2>Before and after in the Uhunmwonde hotspot</h2>
+      <p>This 28 × 28 km window had the most loss of any area of its size in Edo: about <b class="num" data-v="zoomHa">–</b> ha from 2018 to 2025. Drag the slider to compare the 2020 and 2025 dry-season images from Sentinel-2.</p>
+      <div class="compare" id="compare" style="--cut:50%">
+        <img alt="Sentinel-2 true colour image of the window, December 2019 to March 2020" src="img/zoom_2020.jpg">
+        <img class="after" alt="Sentinel-2 true colour image of the window, November 2024 to March 2025" src="img/zoom_2025.jpg">
+        <img class="chg" id="chgImg" alt="" src="img/zoom_change.webp" hidden>
+        <span class="handle" aria-hidden="true"></span>
+        <span class="tag l">2020</span><span class="tag r">2025</span>
+      </div>
+      <label class="range">Slide between 2020 and 2025
+        <input type="range" id="cut" min="0" max="100" value="50" aria-label="Before and after slider">
+      </label>
+      <div class="seg" role="group" aria-label="Change overlay">
+        <button type="button" id="chgToggle" aria-pressed="false">Show our detected change (magenta)</button>
+      </div>
+      <p class="note">Our Sentinel-2 detector compares just these two dry seasons with strict thresholds, so it flags <span class="num" data-v="zoomS2">–</span> ha here, far less than the year-by-year Hansen total. It is built to catch clear, recent clearing with few false alarms.</p>
+    </section>
+
+    <section class="step" id="alerts" data-ch="alerts">
+      <div class="kicker">8 · Early warning</div>
+      <h2>Radar sees clearing through the clouds</h2>
+      <p>Optical satellites are blind for much of the rainy season. The RADD alert system uses Sentinel-1 radar, which works through cloud, and flags new disturbance within weeks. Between <span class="num" data-v="raddFrom">–</span> and <span class="num" data-v="raddTo">–</span> it raised <b class="num c-alert" data-v="raddN">–</b> alerts in Edo.</p>
+      <label class="range"><span>Show alerts from the last <b id="daysOut">180</b> days</span>
+        <input type="range" id="days" min="14" max="180" step="1" value="180">
+      </label>
+      <p class="readout" id="alertReadout" aria-live="polite"></p>
+      <p class="note">RADD only covers primary humid tropical forest, so it misses clearing in plantations and degraded forest. It is a trigger for checking, not a final answer.</p>
+    </section>
+
+    <section class="step" id="fieldcheck" data-ch="fieldcheck">
+      <div class="kicker">9 · Where to go first</div>
+      <h2>A field-check list for this month</h2>
+      <p>These are the twelve Priority 1 cells with the most loss in 2018–25. Every one sits inside a forest reserve. Tap a row to fly to it; the coordinates are the centre of each 2.2 km cell.</p>
+      <div class="tablewrap"><table id="checkTable"></table></div>
+    </section>
+
+    <section class="step" id="trust" data-ch="trust">
+      <div class="kicker">10 · How sure are we?</div>
+      <h2>Checking the map against the imagery</h2>
+      <div id="accBox"></div>
+      <ul class="plain">
+        <li>Hansen tree-cover loss is a measure of canopy removal. It includes plantation harvest, fire and farm clearing, so it is not the same as deforestation.</li>
+        <li>Our Sentinel-2 change map requires a drop in NDVI from forest-like (&gt; 0.60) to non-forest (&lt; 0.50), a burn-ratio drop of at least 0.20, a forest baseline, and patches of at least 10 pixels.</li>
+        <li>Statistics in this story were cross-checked between Earth Engine and an independent local calculation; totals agree within 1%.</li>
+        <li>LGA boundaries come from FAO GAUL 2015, which is generalised. Results near LGA borders may shift with the official GRID3 boundaries.</li>
+      </ul>
+    </section>
+
+    <section class="step" id="method" data-ch="method">
+      <div class="kicker">11 · How we built it</div>
+      <h2>From raw pixels to a patrol list</h2>
+      <p>Every number in this story comes from a scripted pipeline that anyone can re-run. Five Python scripts and one QGIS project turn free satellite data into the maps, tables and alerts you have seen.</p>
+      <ol class="pipe">
+        <li><span class="pipe-tag">Earth Engine</span><b>edo_forest_analysis.py</b>Hansen loss per LGA and year, Sentinel-2 cloud-masked composites and change detection, RADD alert totals, validation sample.</li>
+        <li><span class="pipe-tag">Earth Engine</span><b>edo_story_layers.py</b>Forest mask on the exact 30 m grid, forest-reserve statistics from WDPA, recent radar alerts as points.</li>
+        <li><span class="pipe-tag">Python</span><b>edo_hotspot_trends.py</b>Forest status raster, 4,092-cell grid, Getis-Ord Gi* with false-discovery control, trend classes and priority tiers.</li>
+        <li><span class="pipe-tag">QGIS</span><b>Cartography</b>Three A3 maps: hotspot map, forest status and priorities, before/after imagery.</li>
+        <li><span class="pipe-tag">Python</span><b>accuracy_assessment.py · build_story.py</b>Blind validation labels to accuracy with confidence intervals; everything packaged into this story.</li>
+      </ol>
+      <h3>What the challenge asked for</h3>
+      <div class="tablewrap"><table class="brief">
+        <thead><tr><th>Capability in the brief</th><th>Where it is delivered</th></tr></thead>
+        <tbody>
+          <tr><td>Detect changes in forest cover</td><td>Hansen annual loss and our own Sentinel-2 change detector (chapters 1, 2, 7)</td></tr>
+          <tr><td>Identify potential hotspots</td><td>Gi* hotspots, trend classes and priority tiers (chapters 4, 5)</td></tr>
+          <tr><td>Early detection</td><td>RADD radar alerts within weeks, through cloud (chapter 8)</td></tr>
+          <tr><td>Useful information for conservation decisions</td><td>Reserve ranking and a field-check list with coordinates (chapters 6, 9)</td></tr>
+          <tr><td>Actual analytical process, credible output</td><td>Scripted, reproducible code; cross-checked totals; accuracy assessment (chapter 10)</td></tr>
+        </tbody>
+      </table></div>
+      <p id="repoLink" class="note">The code is available on request.</p>
+    </section>
+
+    <section class="step" id="act" data-ch="act">
+      <div class="kicker">12 · What to do</div>
+      <h2>From satellite signal to action</h2>
+      <ol class="recs">
+        <li><b>Send patrols to the Priority 1 list first.</b> Twelve cells, all in reserves, can be visited in a few weeks and confirm whether clearing is licensed.</li>
+        <li><b>Put Sapoba, Ekiadolor, Ebor and Obaretin under active watch.</b> Each has lost more than 45% of its 2000 forest and is still losing it.</li>
+        <li><b>Use radar alerts as a weekly trigger.</b> New RADD alerts inside reserves should go to the Forestry Commission within days, not at the end of the year.</li>
+        <li><b>Check plantation concessions.</b> Match new clearing in Okomu and Gilli-Gilli against licence maps to separate legal expansion from encroachment.</li>
+        <li><b>Re-run every quarter.</b> The whole pipeline is scripted (Earth Engine and Python), so updating this story takes under an hour.</li>
+      </ol>
+      <div class="why"><b>Who this is for</b>Edo State Forestry Commission and Ministry of Environment, forest-edge communities, conservation NGOs and plantation companies.</div>
+    </section>
+
+    <section class="step" id="explore" data-ch="explore">
+      <div class="kicker">13 · Explore</div>
+      <h2>Explore the map yourself</h2>
+      <p>Switch layers on and off, zoom in, and tap cells, LGAs and reserves for their numbers.</p>
+      <div class="chips" id="layerChips" role="group" aria-label="Map layers"></div>
+    </section>
+  </main>
+
+  <div class="mapwrap">
+    <div id="map" role="region" aria-label="Map of Edo State"></div>
+    <div class="loading" id="loading">Loading map data…</div>
+    <div class="legend" id="legend"></div>
+    <div class="mapnote" id="mapnote" hidden></div>
+  </div>
+
+  <footer>
+    <div class="cols">
+      <div><h4>ForestWatch Edo</h4><p>A proof of concept for the ForestWatch Nigeria challenge, Wale Lab Climate &amp; Sustainability Innovation Hackathon 2026. Analysis, maps and code: Adeola Adesanmi, December 2026.</p><p id="repoFoot"></p></div>
+      <div><h4>Data</h4><p>Hansen/UMD/Google/USGS/NASA Global Forest Change v1.13 · Copernicus Sentinel-2 with Google Cloud Score+ · RADD alerts (Wageningen University, Sentinel-1) · WDPA (UNEP-WCMC &amp; IUCN) · FAO GAUL 2015 · towns and roads © OpenStreetMap contributors · basemap © Esri.</p></div>
+      <div><h4>Method</h4><p>Google Earth Engine and Python. Forest = ≥30% canopy in 2000. Hotspots: Getis-Ord Gi* on a 0.02° grid, queen neighbours, Benjamini-Hochberg false discovery rate 5%. Trend: 2022–25 vs 2018–21.</p></div>
+    </div>
+  </footer>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+(() => {
+"use strict";
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const fmt = (n, d = 0) => n == null || isNaN(n) ? "–" : Number(n).toLocaleString("en-GB", { maximumFractionDigits: d, minimumFractionDigits: d });
+const pct = (n, d = 0) => n == null || isNaN(n) ? "–" : `${fmt(n, d)}%`;
+const getJSON = (u) => fetch(u).then((r) => { if (!r.ok) throw new Error(`${u}: ${r.status}`); return r.json(); });
+
+const TREND = [
+  { name: "New", color: "#7b1fa2", cls: "new" },
+  { name: "Intensifying", color: "#d7301f", cls: "int" },
+  { name: "Persistent", color: "#fc8d59", cls: "per" },
+  { name: "Diminishing", color: "#6fa8d1", cls: "dim" },
+  { name: "Low / no loss", color: null, cls: "" },
+];
+const LOSS_BREAKS = [10, 50, 100, 200];
+const LOSS_COLORS = ["#fff3b0", "#fec44f", "#fb8c3c", "#e0412a", "#8c0b1e"];
+const MAJOR = new Set(["Benin City", "Auchi", "Ekpoma", "Uromi", "Okada", "Ubiaja", "Igueben"]);
+const lossColor = (v) => LOSS_COLORS[LOSS_BREAKS.filter((b) => v >= b).length];
+
+let S, LGA, PA, CELLS, RADD, TOWNS, ROADS, VAL;
+let map, R;
+const L_ = {};          // layers by key
+const state = { status: "2025", lgaMetric: "recent", cellMode: "priority", trendOn: new Set([0, 1, 2, 3]), days: 180, chg: false };
+let current = null;
+
+Promise.all([
+  getJSON("data/story.json"), getJSON("data/lga.geojson"), getJSON("data/protected_areas.geojson"),
+  getJSON("data/cells.json"), getJSON("data/radd.json"), getJSON("data/towns.json"), getJSON("data/roads.geojson"),
+  getJSON("data/validation.json").catch(() => null),
+]).then(([s, lga, pa, cells, radd, towns, roads, val]) => {
+  S = s; LGA = lga; PA = pa; CELLS = cells; RADD = radd; TOWNS = towns; ROADS = roads; VAL = val;
+  fillNumbers(); buildYearChart(); buildLgaTable(); buildPaTable(); buildCheckTable(); buildAccuracy(); buildTrendChips();
+  initMap(); initScroll(); initControls();
+  $("#loading").hidden = true;
+}).catch((e) => { $("#loading").textContent = "The map data could not be loaded: " + e.message; });
+
+/* ------------------------------------------------------------------ numbers */
+function fillRepo() {
+  if (!REPO_URL) return;
+  const a = `<a href="${REPO_URL}" target="_blank" rel="noopener">${REPO_URL.replace("https://", "")}</a>`;
+  $("#repoLink").innerHTML = `All code, data notes and the QGIS project are on GitHub: ${a}`;
+  $("#repoFoot").innerHTML = `Code: ${a}`;
+}
+function fillNumbers() {
+  fillRepo();
+  const m = S.summary;
+  const tr = Object.fromEntries(m.trend.map((t) => [t.trend, t]));
+  const pr = Object.fromEntries(m.priority.map((t) => [t.priority, t]));
+  const recent = m.loss_2018_21_ha + m.loss_2022_25_ha;
+  const ages = RADD ? RADD.length : 0;
+  const v = {
+    lostTotal: fmt(m.loss_total_ha, 0), lostPct: pct(100 * m.loss_total_ha / m.forest2000_ha),
+    remainHa: fmt(m.forest2025_ha), remainPct: pct(100 * m.forest2025_ha / m.forest2000_ha), f2000: fmt(m.forest2000_ha),
+    recentShare: pct(100 * recent / m.loss_total_ha), cells: fmt(m.cells), giCells: fmt(m.gi_hot_fdr_cells),
+    p1: fmt(pr[1]?.cells), p1ha: fmt(pr[1]?.loss_recent_ha), intCells: fmt(tr.Intensifying?.cells), newCells: fmt(tr.New?.cells),
+    paShare: pct(m.pa_share_of_recent_loss_pct), paArea: pct(m.pa_share_of_edo_area_pct),
+    zoomHa: fmt(S.zoom_window.hansen_recent_ha), zoomS2: fmt(S.zoom_window.s2_change_ha),
+    raddN: fmt(ages), raddFrom: dmy(S.radd_window?.[0]), raddTo: dmy(S.radd_window?.[1]),
+  };
+  $$("[data-v]").forEach((el) => { el.textContent = v[el.dataset.v] ?? "–"; });
+}
+function dmy(iso) { if (!iso) return "–"; const d = new Date(iso + "T00:00:00Z"); return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }); }
+
+/* ------------------------------------------------------------------ year chart */
+function buildYearChart() {
+  const svg = $("#yearChart"), W = 520, H = 230, l = 40, r = 8, t = 26, b = 26;
+  const data = S.yearly, max = 40000, bw = (W - l - r) / data.length;
+  const y = (v) => t + (H - t - b) * (1 - v / max);
+  let h = "";
+  for (let g = 0; g <= max; g += 10000) h += `<line x1="${l}" x2="${W - r}" y1="${y(g)}" y2="${y(g)}" stroke="var(--rule)"/><text x="${l - 6}" y="${y(g) + 4}" text-anchor="end">${g / 1000}k</text>`;
+  data.forEach((d, i) => {
+    const x = l + i * bw + bw * 0.12, w = bw * 0.76, fill = d.year >= 2018 ? "var(--loss)" : "var(--loss-old)";
+    h += `<rect class="yb" data-i="${i}" x="${x}" y="${y(d.loss_ha)}" width="${w}" height="${y(0) - y(d.loss_ha)}" fill="${fill}" tabindex="0" role="img" aria-label="${d.year}: ${fmt(d.loss_ha)} hectares"><title>${d.year}: ${fmt(d.loss_ha)} ha</title></rect>`;
+    if ([2001, 2005, 2010, 2015, 2020, 2025].includes(d.year)) h += `<text x="${x + w / 2}" y="${H - 8}" text-anchor="middle">${d.year}</text>`;
+  });
+  const xm = l + data.findIndex((d) => d.year === 2011) * bw;
+  h += `<line x1="${xm}" x2="${xm}" y1="${t - 14}" y2="${y(0)}" stroke="var(--ink)" stroke-dasharray="3 3"/><text class="lab" x="${xm + 4}" y="${t - 16}">method update from 2011</text>`;
+  svg.innerHTML = h;
+  const out = $("#yearReadout");
+  const show = (i) => { const d = data[i]; out.innerHTML = `<b>${d.year}</b>: <span class="num">${fmt(d.loss_ha)}</span> ha of tree cover lost${d.year >= 2018 ? " (recent period)" : ""}.`; };
+  $$(".yb", svg).forEach((el) => { ["mouseenter", "focus", "click"].forEach((ev) => el.addEventListener(ev, () => show(+el.dataset.i))); });
+}
+
+/* ------------------------------------------------------------------ tables */
+function buildLgaTable() {
+  const key = { recent: "loss_recent_ha", pct: "loss_pct", change: "change_late_vs_early_pct" }[state.lgaMetric];
+  const rows = [...S.lga].filter((r) => state.lgaMetric !== "change" || (r.loss_2018_21_ha + r.loss_2022_25_ha) > 1000)
+    .sort((a, b) => (b[key] ?? -1e9) - (a[key] ?? -1e9)).slice(0, 8);
+  const max = Math.max(...rows.map((r) => Math.abs(r[key] ?? 0)));
+  const label = { recent: "Lost 2018–25 (ha)", pct: "% of 2000 forest lost", change: "2022–25 vs 2018–21" }[state.lgaMetric];
+  $("#lgaTable").innerHTML = `<thead><tr><th>LGA</th><th class="r">${label}</th><th style="width:40%"></th></tr></thead><tbody>` +
+    rows.map((r) => {
+      const v = r[key], txt = state.lgaMetric === "recent" ? fmt(v) : state.lgaMetric === "pct" ? pct(v) : (v > 0 ? "+" : "") + pct(v);
+      const col = state.lgaMetric === "change" ? (v > 0 ? "var(--loss)" : "var(--canopy)") : "var(--loss)";
+      return `<tr class="go" data-lga="${r.lga}" tabindex="0"><td>${r.lga}</td><td class="r num">${txt}</td><td><div class="bar" style="width:${100 * Math.abs(v) / max}%;background:${col}"></div></td></tr>`;
+    }).join("") + "</tbody>";
+  $$("#lgaTable tr.go").forEach((tr) => tr.addEventListener("click", () => focusLga(tr.dataset.lga)));
+}
+function buildPaTable() {
+  const rows = S.protected_areas.filter((r) => r.forest2000_ha > 1000).slice(0, 8);
+  $("#paTable").innerHTML = `<thead><tr><th>Reserve</th><th class="r">Lost 2018–25</th><th class="r">Lost since 2000</th></tr></thead><tbody>` +
+    rows.map((r) => `<tr class="go" data-pa="${r.NAME}" tabindex="0"><td>${r.NAME.replace(" Forest Reserve", "")}${r.DESIG_ENG === "National Park" ? " NP" : ""}</td><td class="r num">${fmt(r.loss_recent_ha)} ha</td><td class="r num">${pct(r.loss_pct)}</td></tr>`).join("") + "</tbody>";
+  $$("#paTable tr.go").forEach((tr) => tr.addEventListener("click", () => focusPa(tr.dataset.pa)));
+}
+function buildCheckTable() {
+  const t = (n) => TREND.find((x) => x.name === n) || TREND[4];
+  $("#checkTable").innerHTML = `<thead><tr><th>#</th><th>Lat, lon</th><th>Reserve · LGA</th><th class="r">Lost 18–25</th><th>Trend</th></tr></thead><tbody>` +
+    S.checklist.map((c) => `<tr class="go" data-rank="${c.rank}" tabindex="0"><td>${c.rank}</td><td class="mono">${c.lat.toFixed(2)}, ${c.lon.toFixed(2)}</td><td>${(c.reserve || "outside reserves").replace(" Forest Reserve", " FR")}<br><span style="color:var(--muted)">${c.lga || ""}</span></td><td class="r num">${fmt(c.loss_recent_ha)} ha</td><td><span class="pill ${t(c.trend).cls}">${c.trend}</span></td></tr>`).join("") + "</tbody>";
+  $$("#checkTable tr.go").forEach((tr) => tr.addEventListener("click", () => { const c = S.checklist[+tr.dataset.rank - 1]; map.flyTo([c.lat, c.lon], 13, { duration: 1.2 }); }));
+}
+function buildAccuracy() {
+  const a = S.accuracy, box = $("#accBox");
+  const n = VAL ? VAL.length : 200, done = VAL ? VAL.filter((v) => v[3] === 0 || v[3] === 1 || v[3] === 9).length : 0;
+  if (a && a.points_unlabelled === 0) {
+    box.innerHTML = `<div class="big"><div><b class="num c-canopy">${pct(100 * a.overall_accuracy)}</b><small>overall accuracy (± ${fmt(100 * a.overall_accuracy_ci95, 1)} pts, 95% CI)</small></div>
+      <div><b class="num">${pct(100 * a.users_accuracy_loss)}</b><small>of mapped change is real change</small></div>
+      <div><b class="num">${fmt(a.estimated_loss_area_ha)} ha</b><small>error-adjusted change area (± ${fmt(a.estimated_loss_area_ci95_ha)})</small></div></div>
+      <p>We checked ${a.points_used} random points by eye on the before and after imagery, following the Olofsson et al. (2014) good-practice method.</p>`;
+  } else {
+    box.innerHTML = `<p>We drew <b class="num">${n}</b> random points, half in mapped change and half in stable forest, and are labelling each one by eye on the 2020 and 2025 imagery. The labels are entered blind: the interpreter does not see what the map says. <b class="num">${done}</b> of ${n} are labelled so far. When labelling is finished, the overall accuracy, the share of alerts that are real, and an error-adjusted area with a 95% confidence interval appear here (Olofsson et al. 2014 method).</p>`;
+  }
+}
+function buildTrendChips() {
+  const tr = Object.fromEntries(S.summary.trend.map((t) => [t.trend, t]));
+  $("#trendChips").innerHTML = TREND.slice(0, 4).map((t, i) => `<button type="button" data-trend="${i}" aria-pressed="true"><span class="sw" style="background:${t.color}"></span>${t.name} <span class="num" style="color:var(--muted)">${fmt(tr[t.name]?.cells)}</span></button>`).join("");
+  updateTrendReadout();
+}
+function updateTrendReadout() {
+  const on = [...state.trendOn].map((i) => TREND[i].name);
+  const rows = S.summary.trend.filter((t) => on.includes(t.trend));
+  const ha = rows.reduce((s, r) => s + r.loss_2022_25_ha, 0), n = rows.reduce((s, r) => s + r.cells, 0);
+  $("#trendReadout").innerHTML = n ? `Shown: <b class="num">${fmt(n)}</b> cells that lost <b class="num">${fmt(ha)}</b> ha in 2022–25.` : "Pick at least one class.";
+}
+
+/* ------------------------------------------------------------------ map */
+function initMap() {
+  const box = S.images.basemap_light.bounds;
+  map = L.map("map", { zoomControl: true, attributionControl: true, minZoom: 7, maxZoom: 14, zoomSnap: 0.25,
+    maxBounds: L.latLngBounds(box).pad(0.05), scrollWheelZoom: false, preferCanvas: true });
+  map.attributionControl.setPrefix(false).addAttribution("Basemap © Esri · OSM contributors · Hansen/UMD · Copernicus · WDPA");
+  map.on("click", () => map.scrollWheelZoom.enable());
+  map.fitBounds(box);
+  new ResizeObserver(() => map.invalidateSize()).observe($("#map"));
+  R = L.canvas({ padding: 0.3 });
+
+  const img = (k, opts = {}) => L.imageOverlay(S.images[k].src, S.images[k].bounds, { interactive: false, ...opts });
+  L_.base = img("basemap_light").addTo(map);
+  L_.s2_2025 = img("s2_2025"); L_.s2_2020 = img("s2_2020");
+  L_.status = img("forest_status", { opacity: 0.95 });
+  L_.zoomChg = img("zoom_change");
+  makeForest2000();
+
+  L_.roads = L.geoJSON(ROADS, { renderer: R, interactive: false, style: (f) => ({ color: f.properties.t ? "#4d4d4d" : "#8a8a8a", weight: f.properties.t ? 1.6 : 0.8, opacity: 0.9 }) });
+  L_.lgaLines = L.geoJSON(LGA, { renderer: R, interactive: false, style: { color: "#555", weight: 0.8, fill: false, dashArray: "3 3" } });
+  L_.lgaFill = L.geoJSON(LGA, { renderer: R, style: lgaStyle, onEachFeature: (f, l) => l.on("click", () => openLga(f, l)) });
+  L_.lgaLabels = L.layerGroup(LGA.features.map((f) => {
+    const c = L.geoJSON(f).getBounds().getCenter();
+    return L.marker(c, { interactive: false, icon: L.divIcon({ className: "", html: `<span class="lgalab">${f.properties.lga}</span>`, iconSize: null }) });
+  }));
+  L_.pa = L.geoJSON(PA, { renderer: R, style: paStyle, onEachFeature: (f, l) => l.on("click", (e) => { L.DomEvent.stopPropagation(e); openPa(f, e.latlng); }) });
+  const edoOutline = L.geoJSON(LGA, { renderer: R, interactive: false, style: { color: "#1f3b2d", weight: 2.2, fill: false } });
+  L_.outline = edoOutline;
+
+  // grid cells
+  const h = CELLS.step / 2;
+  L_.cells = L.layerGroup(CELLS.rows.map((r, i) => {
+    const rect = L.rectangle([[r[1] - h, r[0] - h], [r[1] + h, r[0] + h]], { renderer: R, weight: 0, fillOpacity: 0 });
+    rect._i = i; rect.on("click", (e) => { L.DomEvent.stopPropagation(e); openCell(r, e.latlng); });
+    return rect;
+  }));
+
+  L_.radd = L.layerGroup(RADD.map((a) => {
+    const m = L.circleMarker([a[1], a[0]], { renderer: R, radius: Math.min(2 + Math.sqrt(a[2]) * 2.2, 9), weight: 0.6, color: "#fff", fillOpacity: 0.85 });
+    m._d = a; m.bindTooltip(`Alert ${dmy(a[3])} · ${fmt(a[2], 2)} ha · ${a[4] ? "high" : "low"} confidence`);
+    return m;
+  }));
+  L_.towns = L.layerGroup(TOWNS.map((t) => L.marker([t[2], t[1]], { interactive: false, keyboard: false,
+    icon: L.divIcon({ className: "", html: `<span class="town ${t[3]}${MAJOR.has(t[0]) ? "" : " minor"}"><i></i>${t[0]}</span>`, iconSize: null, iconAnchor: [4, 7] }) })));
+  const zcls = () => map.getContainer().classList.toggle("zlow", map.getZoom() < 9.5);
+  map.on("zoomend", zcls); zcls();
+  L_.checks = L.layerGroup(S.checklist.map((c) => L.marker([c.lat, c.lon], { title: `Field check ${c.rank}`,
+    icon: L.divIcon({ className: "", html: `<div class="pin">${c.rank}</div>`, iconSize: [24, 24], iconAnchor: [12, 12] }) })
+    .on("click", () => map.flyTo([c.lat, c.lon], 13))));
+  if (VAL) L_.val = L.layerGroup(VAL.map((v) => L.circleMarker([v[1], v[0]], { renderer: R, radius: 4, weight: 1.2, color: "#fff",
+    fillColor: v[3] === 1 ? "#d7301f" : v[3] === 0 ? "#3f7d3c" : v[2] ? "#f0a000" : "#2b6cb0", fillOpacity: 0.9 })
+    .bindTooltip(v[3] == null ? `Sample point (${v[2] ? "mapped change" : "mapped stable forest"}), not yet labelled` : `Labelled: ${["no loss", "loss"][v[3]] ?? "cannot tell"}`)));
+}
+
+function makeForest2000() {
+  // Recolour the forest-status image client-side: every forest pixel (standing or later lost) becomes green.
+  const im = new Image();
+  im.onload = () => {
+    const c = document.createElement("canvas"); c.width = im.naturalWidth; c.height = im.naturalHeight;
+    const x = c.getContext("2d"); x.drawImage(im, 0, 0);
+    const d = x.getImageData(0, 0, c.width, c.height), p = d.data;
+    for (let i = 0; i < p.length; i += 4) if (p[i + 3] > 0) { p[i] = 127; p[i + 1] = 183; p[i + 2] = 126; }
+    x.putImageData(d, 0, 0);
+    c.toBlob((b) => { L_.forest2000 = L.imageOverlay(URL.createObjectURL(b), S.images.forest_status.bounds, { opacity: 0.95, interactive: false });
+      if (current === "baseline" && state.status === "2000") applyChapter("baseline", false); });
+  };
+  im.src = S.images.forest_status.src;
+}
+
+/* styles */
+function lgaVal(p) { return { recent: p.loss_recent_ha, pct: p.loss_pct, change: p.change_late_vs_early_pct }[state.lgaMetric]; }
+function lgaColor(v) {
+  if (v == null) return "#ccc";
+  if (state.lgaMetric === "recent") return v > 25000 ? "#8c0b1e" : v > 10000 ? "#d7301f" : v > 5000 ? "#fb8c3c" : v > 2000 ? "#fec44f" : "#fff3b0";
+  if (state.lgaMetric === "pct") return v > 45 ? "#8c0b1e" : v > 40 ? "#d7301f" : v > 30 ? "#fb8c3c" : v > 20 ? "#fec44f" : "#fff3b0";
+  return v > 20 ? "#b2182b" : v > 0 ? "#f4a582" : v > -20 ? "#d1e5f0" : "#4393c3";
+}
+function lgaStyle(f) { return { color: "#333", weight: 1, fillColor: lgaColor(lgaVal(f.properties)), fillOpacity: 0.8 }; }
+function paStyle(f) {
+  const v = f.properties.loss_pct ?? 0;
+  return { color: "#0b4f2a", weight: 1.6, fillColor: v > 50 ? "#8c0b1e" : v > 35 ? "#d7301f" : v > 20 ? "#fb8c3c" : "#fec44f", fillOpacity: current === "reserves" ? 0.45 : 0 };
+}
+function styleCells() {
+  const mode = current === "trends" ? "trend" : (current === "hotspots" || current === "explore") ? state.cellMode : "priority";
+  L_.cells.eachLayer((rect) => {
+    const r = CELLS.rows[rect._i];
+    let s = { weight: 0, fillOpacity: 0, color: "#000" };
+    if (mode === "loss") { const v = r[4] + r[5]; if (v > 0) s = { weight: 0, fillColor: lossColor(v), fillOpacity: 0.85 }; }
+    else if (mode === "priority") {
+      if (r[9] === 1) s = { weight: 1.2, color: "#3b0010", fillColor: "#8c0b1e", fillOpacity: 0.75 };
+      else if (r[9] === 2) s = { weight: 0.5, color: "#7a2a1a", fillColor: "#f08a5d", fillOpacity: 0.55 };
+      else if (r[9] === 3) s = { weight: 0, fillColor: "#fde0b0", fillOpacity: 0.6 };
+    } else if (mode === "trend") {
+      const t = TREND[r[8]]; if (t.color && state.trendOn.has(r[8])) s = { weight: 0, fillColor: t.color, fillOpacity: 0.85 };
+    }
+    rect.setStyle(s);
+  });
+}
+function styleRadd() {
+  const to = new Date(S.radd_window[1] + "T00:00:00Z").getTime(), from = to - state.days * 864e5;
+  let n = 0, ha = 0, inPa = 0;
+  L_.radd.eachLayer((m) => {
+    const t = new Date(m._d[3] + "T00:00:00Z").getTime(), on = t >= from, age = (to - t) / 864e5;
+    m.setStyle({ fillColor: age < 30 ? "#4a0072" : age < 90 ? "#7b1fa2" : "#c48bd6", fillOpacity: on ? 0.9 : 0, opacity: on ? 1 : 0 });
+    if (on) { n++; ha += m._d[2]; }
+  });
+  $("#daysOut").textContent = state.days;
+  $("#alertReadout").innerHTML = `<b class="num">${fmt(n)}</b> alerts covering <b class="num">${fmt(ha, 0)}</b> ha since ${dmy(new Date(from).toISOString().slice(0, 10))}.`;
+}
+
+/* popups */
+function row(k, v) { return `<tr><td>${k}</td><td class="num"><b>${v}</b></td></tr>`; }
+function openCell(r, ll) {
+  const t = TREND[r[8]].name, pr = ["–", "1 · hotspot, still growing", "2 · hotspot, stable or easing", "3 · watch list"][r[9]];
+  L.popup().setLatLng(ll).setContent(`<h5>Grid cell ${r[1].toFixed(2)}°N, ${r[0].toFixed(2)}°E</h5>
+    <div>${r[10] >= 0 ? CELLS.lga_names[r[10]] : ""}${r[11] >= 0 ? " · " + CELLS.pa_names[r[11]] : ""}</div><table>
+    ${row("Forest in 2000", fmt(r[2]) + " ha")}${row("Still standing 2025", fmt(r[3]) + " ha")}
+    ${row("Lost 2018–21", fmt(r[4]) + " ha")}${row("Lost 2022–25", fmt(r[5]) + " ha")}
+    ${row("Share of 2000 forest lost since 2018", pct(r[6]))}${row("Trend", t)}${row("Gi* z-score", r[7] == null ? "–" : r[7].toFixed(2))}${row("Priority", pr)}</table>`).openOn(map);
+}
+function openLga(f, l) {
+  const p = f.properties;
+  l.bindPopup(`<h5>${p.lga}</h5><table>${row("Forest in 2000", fmt(p.forest_2000_ha) + " ha")}${row("Still standing 2025", fmt(p.forest2025_ha) + " ha")}
+    ${row("Lost 2018–25", fmt(p.loss_recent_ha) + " ha")}${row("Share of 2000 forest lost", pct(p.loss_pct))}
+    ${row("2022–25 vs 2018–21", (p.change_late_vs_early_pct > 0 ? "+" : "") + pct(p.change_late_vs_early_pct))}
+    ${row("Radar alerts since 2018", fmt(p.radd_alert_ha) + " ha")}</table>`).openPopup();
+}
+function openPa(f, ll) {
+  const p = f.properties;
+  L.popup().setLatLng(ll).setContent(`<h5>${p.NAME}</h5><div>${p.DESIG_ENG}${p.STATUS_YR ? " · since " + p.STATUS_YR : ""}</div><table>
+    ${row("Forest in 2000", fmt(p.forest2000_ha) + " ha")}${row("Still standing 2025", fmt(p.forest2025_ha) + " ha")}
+    ${row("Lost since 2000", fmt(p.loss_total_ha) + " ha (" + pct(p.loss_pct) + ")")}${row("Lost 2018–25", fmt(p.loss_recent_ha) + " ha")}
+    ${row("Radar alerts, last 6 months", fmt(p.radd_recent_ha, 1) + " ha")}</table>`).openOn(map);
+}
+function focusLga(name) {
+  L_.lgaFill.eachLayer((l) => { if (l.feature.properties.lga === name) { map.flyToBounds(l.getBounds(), { padding: [30, 30], duration: 1 }); setTimeout(() => openLga(l.feature, l), 1050); } });
+}
+function focusPa(name) {
+  let b = null, f0 = null;
+  L_.pa.eachLayer((l) => { if (l.feature.properties.NAME === name) { b = b ? b.extend(l.getBounds()) : l.getBounds(); f0 = f0 || l.feature; } });
+  if (b) { map.flyToBounds(b, { padding: [30, 30], duration: 1 }); setTimeout(() => openPa(f0, b.getCenter()), 1050); }
+}
+
+/* legend */
+const sw = (c, border) => `<span class="sw" style="background:${c};${border ? "border:1.5px solid " + border : ""}"></span>`;
+const legends = {
+  cover: () => `<h4>Edo State from space</h4><div>Sentinel-2, Nov 2024 – Mar 2025</div>`,
+  baseline: () => state.status === "2000"
+    ? `<h4>Forest in 2000</h4><div class="row">${sw("#7fb77e")}Tree canopy ≥ 30%</div>`
+    : `<h4>Forest, 2000 → 2025</h4><div class="row">${sw("#7fb77e")}Still standing</div><div class="row">${sw("#dcc9a0")}Lost 2001–2017</div><div class="row">${sw("#d7301f")}Lost 2018–2025</div>`,
+  pace: () => legends.baseline(),
+  lgas: () => {
+    const t = { recent: ["Hectares lost 2018–25", ["< 2k", "2–5k", "5–10k", "10–25k", "> 25k"], ["#fff3b0", "#fec44f", "#fb8c3c", "#d7301f", "#8c0b1e"]],
+      pct: ["% of 2000 forest lost", ["< 20", "20–30", "30–40", "40–45", "> 45"], ["#fff3b0", "#fec44f", "#fb8c3c", "#d7301f", "#8c0b1e"]],
+      change: ["Loss 2022–25 vs 2018–21", ["< −20%", "−20–0%", "0–20%", "> +20%"], ["#4393c3", "#d1e5f0", "#f4a582", "#b2182b"]] }[state.lgaMetric];
+    return `<h4>${t[0]}</h4><div class="ramp">${t[2].map((c) => `<span style="background:${c}"></span>`).join("")}</div><div class="ticks">${t[1].map((x) => `<span>${x}</span>`).join("")}</div>`;
+  },
+  hotspots: () => state.cellMode === "loss"
+    ? `<h4>Loss 2018–25 per cell (ha)</h4><div class="ramp">${LOSS_COLORS.map((c) => `<span style="background:${c}"></span>`).join("")}</div><div class="ticks"><span>&lt;10</span><span>50</span><span>100</span><span>200</span><span>&gt;200</span></div>`
+    : legends.priority(),
+  priority: () => `<h4>Priority tiers</h4><div class="row">${sw("#8c0b1e", "#3b0010")}1 · significant hotspot, still growing</div><div class="row">${sw("#f08a5d")}2 · significant hotspot, stable or easing</div><div class="row">${sw("#fde0b0")}3 · not significant, &gt; 20% of forest lost</div>`,
+  trends: () => `<h4>Trend, 2022–25 vs 2018–21</h4>` + TREND.slice(0, 4).map((t) => `<div class="row">${sw(t.color)}${t.name}</div>`).join(""),
+  reserves: () => `<h4>Forest reserves: share of 2000 forest lost</h4><div class="ramp">${["#fec44f", "#fb8c3c", "#d7301f", "#8c0b1e"].map((c) => `<span style="background:${c}"></span>`).join("")}</div><div class="ticks"><span>&lt;20%</span><span>20–35</span><span>35–50</span><span>&gt;50%</span></div>`,
+  space: () => `<h4>Hotspot window, 2025</h4><div class="row">${sw("#ff00c8")}Sentinel-2 detected clearing, 2020 → 2025</div>`,
+  alerts: () => `<h4>RADD radar alerts</h4><div class="row">${sw("#4a0072")}last 30 days</div><div class="row">${sw("#7b1fa2")}30–90 days</div><div class="row">${sw("#c48bd6")}90–180 days</div><div>Dot size = patch area</div>`,
+  fieldcheck: () => `<h4>Field-check list</h4><div class="row"><span class="pin" style="width:18px;height:18px;line-height:18px;font-size:10px">1</span>Priority 1 cell, ranked by 2018–25 loss</div><div class="row">${sw("#8c0b1e", "#3b0010")}Other Priority 1 cells</div>`,
+  trust: () => `<h4>Validation sample</h4><div class="row">${sw("#f0a000")}In mapped change</div><div class="row">${sw("#2b6cb0")}In mapped stable forest</div><div class="row">${sw("#d7301f")}Labelled loss</div><div class="row">${sw("#3f7d3c")}Labelled no loss</div>`,
+  act: () => legends.priority(),
+  method: () => legends.baseline() + legends.priority().replace("<h4>Priority tiers</h4>", "<h4 style='margin-top:4px'>Priority tiers</h4>"),
+  explore: () => `<h4>Explore</h4><div>Use the layer buttons in the story card. Tap anything for details.</div>`,
+};
+
+/* ------------------------------------------------------------------ chapters */
+const SEQ = ["cover", "baseline", "pace", "lgas", "hotspots", "trends", "reserves", "space", "alerts", "fieldcheck", "trust", "method", "act", "explore"];
+const NAMES = { cover: "Start", baseline: "Baseline", pace: "Pace", lgas: "LGAs", hotspots: "Hotspots", trends: "Trends", reserves: "Reserves", space: "From space", alerts: "Alerts", fieldcheck: "Field list", trust: "Accuracy", method: "Method", act: "Action", explore: "Explore" };
+const REPO_URL = "";  // set by build_story.py --repo
+const EDO = [[5.74, 4.98], [7.57, 6.70]];
+const VIEWS = {
+  cover: { b: EDO }, baseline: { b: EDO }, pace: { b: EDO }, lgas: { b: EDO }, hotspots: { b: EDO }, trends: { b: EDO },
+  reserves: { b: [[5.85, 5.0], [6.95, 6.4]] }, space: { b: [[6.36, 5.90], [6.61, 6.15]] }, alerts: { b: [[5.8, 5.0], [6.9, 6.5]] },
+  fieldcheck: { b: [[6.05, 5.15], [6.5, 6.2]] }, trust: { b: EDO }, method: { b: EDO }, act: { b: EDO }, explore: null,
+};
+const LAYERS = {
+  cover: ["base", "s2_2025", "outline", "towns"],
+  baseline: ["base", "statusX", "outline", "towns"],
+  pace: ["base", "status", "outline", "towns"],
+  lgas: ["base", "lgaFill", "lgaLabels", "towns"],
+  hotspots: ["base", "cells", "lgaLines", "outline", "roads", "towns"],
+  trends: ["base", "cells", "lgaLines", "outline", "towns"],
+  reserves: ["base", "status", "pa", "outline", "towns"],
+  space: ["base", "s2_2025", "zoomChg", "outline", "roads", "towns"],
+  alerts: ["base", "status", "pa", "radd", "outline", "towns"],
+  fieldcheck: ["base", "s2_2025", "cells", "pa", "checks", "outline"],
+  trust: ["base", "status", "val", "outline"],
+  method: ["base", "status", "cells", "outline", "towns"],
+  act: ["base", "cells", "pa", "checks", "outline", "towns"],
+  explore: null,
+};
+const explore = { s2_2025: false, status: true, cells: true, pa: true, radd: false, roads: true, towns: true, lgaLines: true, checks: false };
+const EXPLORE_LABELS = { s2_2025: "Satellite 2025", status: "Forest status", cells: "Hotspot cells", pa: "Reserves", radd: "Radar alerts", roads: "Roads", towns: "Towns", lgaLines: "LGA lines", checks: "Field list" };
+
+function layerKeys(ch) {
+  if (ch === "explore") return ["base", "outline", ...Object.keys(explore).filter((k) => explore[k])];
+  return LAYERS[ch].map((k) => k === "statusX" ? (state.status === "2000" ? "forest2000" : "status") : k);
+}
+function applyChapter(ch, move = true) {
+  current = ch;
+  const want = new Set(layerKeys(ch).filter((k) => L_[k]));
+  Object.entries(L_).forEach(([k, l]) => { if (!want.has(k) && map.hasLayer(l)) map.removeLayer(l); });
+  layerKeys(ch).forEach((k) => { if (L_[k] && !map.hasLayer(L_[k])) L_[k].addTo(map); });
+  if (want.has("cells")) styleCells();
+  if (want.has("pa")) L_.pa.setStyle(paStyle);
+  if (want.has("lgaFill")) L_.lgaFill.setStyle(lgaStyle);
+  if (want.has("radd")) styleRadd();
+  if (want.has("zoomChg")) L_.zoomChg.setOpacity(1);
+  ["outline", "pa", "checks", "towns", "lgaLabels"].forEach((k) => { if (want.has(k) && L_[k].bringToFront) L_[k].bringToFront(); });
+  $("#legend").innerHTML = (legends[ch] || legends.explore)();
+  const sz = map.getSize();
+  if (move && VIEWS[ch] && sz.x > 60 && sz.y > 60) {
+    try { map.flyToBounds(VIEWS[ch].b, { duration: 1.1, padding: [10, 10] }); } catch (e) { map.fitBounds(VIEWS[ch].b); }
+  }
+  $$("#progress button").forEach((b) => b.setAttribute("aria-current", b.dataset.ch === ch ? "true" : "false"));
+  $$(".step").forEach((s) => s.classList.toggle("active", s.dataset.ch === ch));
+  const pb = $(`#progress button[data-ch="${ch}"]`); if (pb) pb.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" });
+}
+
+function initScroll() {
+  $("#progress").innerHTML = SEQ.map((c) => `<button type="button" data-ch="${c}">${NAMES[c]}</button>`).join("");
+  $$("#progress button").forEach((b) => b.addEventListener("click", () => { const el = $(`.step[data-ch="${b.dataset.ch}"]`); el.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" }); }));
+  const io = new IntersectionObserver((ents) => {
+    ents.forEach((e) => { if (e.isIntersecting && e.target.dataset.ch !== current) applyChapter(e.target.dataset.ch); });
+  }, { rootMargin: "-45% 0px -50% 0px" });
+  $$(".step").forEach((s) => io.observe(s));
+  applyChapter("cover", false);
+  if (location.hash) {
+    const el = document.getElementById(location.hash.slice(1));
+    if (el && el.dataset.ch) setTimeout(() => { el.scrollIntoView({ block: "center" }); applyChapter(el.dataset.ch); }, 300);
+  }
+}
+
+function initControls() {
+  const pressOne = (btns, b) => btns.forEach((x) => x.setAttribute("aria-pressed", x === b ? "true" : "false"));
+  const sb = $$("[data-status]"); sb.forEach((b) => b.addEventListener("click", () => { state.status = b.dataset.status; pressOne(sb, b); applyChapter("baseline", false); }));
+  const lb = $$("[data-lga]"); lb.forEach((b) => b.addEventListener("click", () => { state.lgaMetric = b.dataset.lga; pressOne(lb, b); buildLgaTable(); applyChapter("lgas", false); }));
+  const cb = $$("[data-cells]"); cb.forEach((b) => b.addEventListener("click", () => { state.cellMode = b.dataset.cells; pressOne(cb, b); applyChapter("hotspots", false); }));
+  $$("#trendChips button").forEach((b) => b.addEventListener("click", () => {
+    const i = +b.dataset.trend; state.trendOn.has(i) ? state.trendOn.delete(i) : state.trendOn.add(i);
+    b.setAttribute("aria-pressed", state.trendOn.has(i)); updateTrendReadout(); styleCells();
+  }));
+  const cut = $("#cut"), cmp = $("#compare");
+  cut.addEventListener("input", () => cmp.style.setProperty("--cut", cut.value + "%"));
+  $("#chgToggle").addEventListener("click", (e) => { state.chg = !state.chg; e.currentTarget.setAttribute("aria-pressed", state.chg); $("#chgImg").hidden = !state.chg; });
+  $("#days").addEventListener("input", (e) => { state.days = +e.target.value; styleRadd(); });
+  $("#layerChips").innerHTML = Object.keys(explore).map((k) => `<button type="button" data-layer="${k}" aria-pressed="${explore[k]}">${EXPLORE_LABELS[k]}</button>`).join("");
+  $$("#layerChips button").forEach((b) => b.addEventListener("click", () => {
+    explore[b.dataset.layer] = !explore[b.dataset.layer]; b.setAttribute("aria-pressed", explore[b.dataset.layer]); applyChapter("explore", false);
+  }));
+  $$("tr.go").forEach((tr) => tr.addEventListener("keydown", (e) => { if (e.key === "Enter") tr.click(); }));
+}
+})();
+</script>

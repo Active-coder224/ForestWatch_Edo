@@ -1,0 +1,72 @@
+{
+  "edo_area_ha": 1972476.5338185134,
+  "forest2000_ha": 1050913.27387289,
+  "forest2025_ha": 685484.0794485426,
+  "loss_total_ha": 365429.19442434737,
+  "loss_2018_21_ha": 85695.4407322487,
+  "loss_2022_25_ha": 77009.34423640507,
+  "cells": 4092,
+  "gi_hot_fdr_cells": 651,
+  "gi_hot_fdr_loss_recent_ha": 85396.8,
+  "trend": [
+    {
+      "trend": "New",
+      "cells": 49,
+      "loss_recent_ha": 1747.6,
+      "loss_2022_25_ha": 1726.9
+    },
+    {
+      "trend": "Intensifying",
+      "cells": 510,
+      "loss_recent_ha": 38920.0,
+      "loss_2022_25_ha": 28146.3
+    },
+    {
+      "trend": "Persistent",
+      "cells": 719,
+      "loss_recent_ha": 61482.5,
+      "loss_2022_25_ha": 30883.2
+    },
+    {
+      "trend": "Diminishing",
+      "cells": 746,
+      "loss_recent_ha": 52338.4,
+      "loss_2022_25_ha": 12545.9
+    },
+    {
+      "trend": "Low / no loss",
+      "cells": 2068,
+      "loss_recent_ha": 7950.7,
+      "loss_2022_25_ha": 3602.8
+    }
+  ],
+  "priority": [
+    {
+      "priority": 0,
+      "cells": 2962,
+      "loss_recent_ha": 45041.7
+    },
+    {
+      "priority": 1,
+      "cells": 159,
+      "loss_recent_ha": 21673.6
+    },
+    {
+      "priority": 2,
+      "cells": 492,
+      "loss_recent_ha": 63723.2
+    },
+    {
+      "priority": 3,
+      "cells": 479,
+      "loss_recent_ha": 32000.7
+    }
+  ],
+  "pa_area_ha": 598430.9942489523,
+  "pa_forest2000_ha": 413715.689436763,
+  "pa_forest2025_ha": 258897.47969741712,
+  "pa_loss_total_ha": 154818.20973934588,
+  "pa_loss_recent_ha": 58434.68723767079,
+  "pa_share_of_recent_loss_pct": 35.91454747254585,
+  "pa_share_of_edo_area_pct": 30.339067866650403
+}

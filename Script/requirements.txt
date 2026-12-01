@@ -1,0 +1,15 @@
+# Earth Engine pipeline
+earthengine-api
+pandas
+numpy
+# local analysis (no GDAL needed)
+tifffile
+pillow
+requests
+# Streamlit dashboard
+streamlit
+streamlit-folium
+folium
+plotly
+branca
+streamlit-image-comparison

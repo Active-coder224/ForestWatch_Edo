@@ -1,0 +1,23 @@
+{
+  "run_utc": "2026-11-24T13:03:56+00:00",
+  "hansen_asset": "UMD/hansen/global_forest_change_2025_v1_13",
+  "parameters": {
+    "out": "data",
+    "tree_cover": 30,
+    "recent_start": 2018,
+    "base_start": "2019-11-01",
+    "base_end": "2020-03-31",
+    "recent_start_date": "2024-11-01",
+    "recent_end_date": "2025-03-31",
+    "dnbr": 0.2,
+    "ndvi_forest": 0.6,
+    "ndvi_loss": 0.5,
+    "cs_thresh": 0.6,
+    "grid_deg": 0.02,
+    "s2_scale": 30,
+    "n_samples": 100,
+    "skip_s2": false,
+    "skip_radd": false,
+    "export": true
+  }
+}
