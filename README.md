@@ -5,6 +5,8 @@ Entry for the *ForestWatch Nigeria* challenge, Wale Lab Climate & Sustainability
 
 Author: **Adeola Adesanmi** · December 2026
 
+**▶ Interactive story map: https://active-coder224.github.io/ForestWatch_Edo/**
+
 ![Forest status and priority hotspots](QGIS/ForestWatch_Edo_Forest_Status_Priority_A3.png)
 
 ## What we found
@@ -87,7 +89,7 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -m streamlit run app.py
 ```
 
-To view the story map locally: `.\.venv\Scripts\python.exe -m http.server 8765 --directory story` and open http://localhost:8765.
+The story map is published to GitHub Pages by `.github/workflows/pages.yml` whenever `Script/story/` changes on `main`. To view it locally instead: `.\.venv\Scripts\python.exe -m http.server 8765 --directory story` and open http://localhost:8765.
 
 The repository already contains every derived dataset in `Script/data/`, so steps 3–7 and the dashboard run **without** an Earth Engine account. Only the two Sentinel-2 RGB GeoTIFFs (> 100 MB) are left out; step 1 with `--export` re-creates them.
 
