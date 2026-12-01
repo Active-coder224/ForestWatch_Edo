@@ -1,6 +1,7 @@
 # Publishes the interactive story map (Script/story) to GitHub Pages.
 # Runs on every push to main that touches the story, or by hand from the Actions tab.
 # One-time setup: Settings > Pages > Build and deployment > Source: "GitHub Actions".
+# To redeploy by hand: Actions tab > "Deploy story map" (left list) > "Run workflow".
 name: Deploy story map
 
 on:
