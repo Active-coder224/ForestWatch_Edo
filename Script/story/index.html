@@ -40,7 +40,7 @@
 
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-html, body { background: var(--bg); color: var(--ink); }
+html, body { background: var(--bg); color: var(--ink); margin: 0; }
 body { font-family: var(--body); font-size: 17px; line-height: 1.55; }
 h1, h2, h3 { font-family: var(--display); font-weight: 700; line-height: 1.05; letter-spacing: .01em; text-wrap: balance; margin: 0; }
 p { margin: 0; }
@@ -154,8 +154,12 @@ ul.plain { margin: 0; padding-left: 1.1em; display: flex; flex-direction: column
 .leaflet-popup-content-wrapper, .leaflet-popup-tip { background: #ffffff; color: #15221a; }
 .leaflet-popup-content table { font-size: .82rem; width: auto; }
 .leaflet-popup-content td, .leaflet-popup-content th, .leaflet-popup-content b, .leaflet-popup-content div { color: #15221a; }
-.leaflet-popup-content td { padding: 3px 10px 3px 0; border: 0; border-bottom: 1px solid #e6ebe6; white-space: nowrap; }
-.leaflet-popup-content td:first-child { color: #4a5a4f; }
+.leaflet-popup-content { min-width: 0; overflow-wrap: anywhere; }
+.leaflet-popup-content table { table-layout: auto; max-width: 100%; }
+.leaflet-popup-content td { padding: 3px 10px 3px 0; border: 0; border-bottom: 1px solid #e6ebe6; white-space: normal; vertical-align: top; }
+.leaflet-popup-content td:first-child { color: #4a5a4f; width: 52%; }
+.leaflet-popup-content td:last-child { padding-right: 0; }
+.leaflet-popup-content h5 { overflow-wrap: anywhere; }
 .leaflet-popup-content tr:last-child td { border-bottom: 0; }
 .leaflet-popup-content div { margin-bottom: 4px; color: #4a5a4f; }
 .leaflet-popup-close-button { color: #4a5a4f !important; }
@@ -167,10 +171,25 @@ ul.plain { margin: 0; padding-left: 1.1em; display: flex; flex-direction: column
 .lgalab { font: 600 10.5px/1 "Barlow Condensed", sans-serif; letter-spacing: .08em; text-transform: uppercase; color: #2a2a2a; text-shadow: 0 0 3px #fff, 0 0 2px #fff; white-space: nowrap; }
 .loading { position: absolute; inset: 0; display: grid; place-items: center; z-index: 600; background: #e9ece8; color: #1f3b2d; font: 600 1rem var(--body); }
 
-footer { grid-column: 1 / -1; background: #1f3b2d; color: #d7e6dc; padding-block: 28px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); font-size: .85rem; }
-footer .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px; max-width: 1200px; }
-footer h4 { margin: 0 0 6px; font: 700 1rem/1.1 var(--display); letter-spacing: .06em; text-transform: uppercase; color: #fff; }
-footer a { color: #a5d6a7; }
+/* Footer sits outside the story/map stage, so the sticky map stops before it. */
+.site-foot { position: relative; z-index: 6; background: #1f3b2d; color: #d7e6dc; font-size: .88rem; line-height: 1.55;
+  padding-block: 32px calc(28px + env(safe-area-inset-bottom, 0px));
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.foot-inner { max-width: 1180px; margin: 0 auto; display: flex; flex-direction: column; gap: 22px; }
+.foot-top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 10px 24px;
+  padding-bottom: 16px; border-bottom: 1px solid rgba(215,230,220,.22); }
+.foot-brand { font-family: var(--display); font-size: 1.6rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #fff; }
+.foot-brand span { color: #a5d6a7; }
+.foot-up { color: #a5d6a7; font-weight: 600; text-decoration: none; }
+.foot-up:hover { text-decoration: underline; }
+.site-foot .cols { display: grid; grid-template-columns: 1.1fr 1.2fr 1fr; gap: 20px 36px; }
+.site-foot .cols > div { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.site-foot p { overflow-wrap: anywhere; }
+.site-foot h4 { margin: 0; font: 700 1rem/1.1 var(--display); letter-spacing: .08em; text-transform: uppercase; color: #fff; }
+.site-foot b { color: #fff; }
+.site-foot a { color: #a5d6a7; }
+@media (max-width: 1000px) { .site-foot .cols { grid-template-columns: 1fr 1fr; } .site-foot .cols > div:first-child { grid-column: 1 / -1; } }
+@media (max-width: 600px) { .site-foot .cols { grid-template-columns: 1fr; } .foot-brand { font-size: 1.35rem; } }
 
 @media (max-width: 860px) {
   body { font-size: 16px; }
@@ -377,15 +396,21 @@ footer a { color: #a5d6a7; }
     <div class="legend" id="legend"></div>
     <div class="mapnote" id="mapnote" hidden></div>
   </div>
+</div>
 
-  <footer>
+<footer class="site-foot">
+  <div class="foot-inner">
+    <div class="foot-top">
+      <div class="foot-brand">ForestWatch <span>Edo</span></div>
+      <a class="foot-up" href="#start">Back to the start ↑</a>
+    </div>
     <div class="cols">
-      <div><h4>ForestWatch Edo</h4><p>A proof of concept for the ForestWatch Nigeria challenge, Wale Lab Climate &amp; Sustainability Innovation Hackathon 2026. Analysis, maps and code: Adeola Adesanmi, December 2026.</p><p id="repoFoot"></p></div>
+      <div><h4>About</h4><p>A proof of concept for the ForestWatch Nigeria challenge, Wale Lab Climate &amp; Sustainability Innovation Hackathon 2026.</p><p>Analysis, maps and code: <b>Adeola Adesanmi</b>, December 2026.</p><p id="repoFoot"></p></div>
       <div><h4>Data</h4><p>Hansen/UMD/Google/USGS/NASA Global Forest Change v1.13 · Copernicus Sentinel-2 with Google Cloud Score+ · RADD alerts (Wageningen University, Sentinel-1) · WDPA (UNEP-WCMC &amp; IUCN) · FAO GAUL 2015 · towns and roads © OpenStreetMap contributors · basemap © Esri.</p></div>
       <div><h4>Method</h4><p>Google Earth Engine and Python. Forest = ≥30% canopy in 2000. Hotspots: Getis-Ord Gi* on a 0.02° grid, queen neighbours, Benjamini-Hochberg false discovery rate 5%. Trend: 2022–25 vs 2018–21.</p></div>
     </div>
-  </footer>
-</div>
+  </div>
+</footer>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
@@ -635,10 +660,13 @@ function styleRadd() {
 }
 
 /* popups */
+// Pop-up sizing: wide enough for the numbers, never wider than the map on a phone.
+const popOpts = () => ({ maxWidth: Math.min(300, map.getSize().x - 60), minWidth: Math.min(230, map.getSize().x - 60),
+  autoPanPadding: [16, 16], className: "fw-pop" });
 function row(k, v) { return `<tr><td>${k}</td><td class="num"><b>${v}</b></td></tr>`; }
 function openCell(r, ll) {
   const t = TREND[r[8]].name, pr = ["–", "1 · hotspot, still growing", "2 · hotspot, stable or easing", "3 · watch list"][r[9]];
-  L.popup().setLatLng(ll).setContent(`<h5>Grid cell ${r[1].toFixed(2)}°N, ${r[0].toFixed(2)}°E</h5>
+  L.popup(popOpts()).setLatLng(ll).setContent(`<h5>Grid cell ${r[1].toFixed(2)}°N, ${r[0].toFixed(2)}°E</h5>
     <div>${r[10] >= 0 ? CELLS.lga_names[r[10]] : ""}${r[11] >= 0 ? " · " + CELLS.pa_names[r[11]] : ""}</div><table>
     ${row("Forest in 2000", fmt(r[2]) + " ha")}${row("Still standing 2025", fmt(r[3]) + " ha")}
     ${row("Lost 2018–21", fmt(r[4]) + " ha")}${row("Lost 2022–25", fmt(r[5]) + " ha")}
@@ -649,11 +677,11 @@ function openLga(f, l) {
   l.bindPopup(`<h5>${p.lga}</h5><table>${row("Forest in 2000", fmt(p.forest_2000_ha) + " ha")}${row("Still standing 2025", fmt(p.forest2025_ha) + " ha")}
     ${row("Lost 2018–25", fmt(p.loss_recent_ha) + " ha")}${row("Share of 2000 forest lost", pct(p.loss_pct))}
     ${row("2022–25 vs 2018–21", (p.change_late_vs_early_pct > 0 ? "+" : "") + pct(p.change_late_vs_early_pct))}
-    ${row("Radar alerts since 2018", fmt(p.radd_alert_ha) + " ha")}</table>`).openPopup();
+    ${row("Radar alerts since 2018", fmt(p.radd_alert_ha) + " ha")}</table>`, popOpts()).openPopup();
 }
 function openPa(f, ll) {
   const p = f.properties;
-  L.popup().setLatLng(ll).setContent(`<h5>${p.NAME}</h5><div>${p.DESIG_ENG}${p.STATUS_YR ? " · since " + p.STATUS_YR : ""}</div><table>
+  L.popup(popOpts()).setLatLng(ll).setContent(`<h5>${p.NAME}</h5><div>${p.DESIG_ENG}${p.STATUS_YR ? " · since " + p.STATUS_YR : ""}</div><table>
     ${row("Forest in 2000", fmt(p.forest2000_ha) + " ha")}${row("Still standing 2025", fmt(p.forest2025_ha) + " ha")}
     ${row("Lost since 2000", fmt(p.loss_total_ha) + " ha (" + pct(p.loss_pct) + ")")}${row("Lost 2018–25", fmt(p.loss_recent_ha) + " ha")}
     ${row("Radar alerts, last 6 months", fmt(p.radd_recent_ha, 1) + " ha")}</table>`).openOn(map);
