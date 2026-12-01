@@ -150,7 +150,16 @@ ul.plain { margin: 0; padding-left: 1.1em; display: flex; flex-direction: column
 .leaflet-popup-content-wrapper { border-radius: 6px; }
 .leaflet-popup-content { margin: 12px 14px; font-size: .86rem; line-height: 1.4; color: #15221a; }
 .leaflet-popup-content h5 { margin: 0 0 4px; font: 700 1rem/1.1 "Barlow Condensed", sans-serif; letter-spacing: .03em; }
-.leaflet-popup-content table { font-size: .8rem; } .leaflet-popup-content td { padding: 2px 6px 2px 0; border: 0; }
+/* Popups always sit on Leaflet's white card, so their text uses fixed dark colours in both themes. */
+.leaflet-popup-content-wrapper, .leaflet-popup-tip { background: #ffffff; color: #15221a; }
+.leaflet-popup-content table { font-size: .82rem; width: auto; }
+.leaflet-popup-content td, .leaflet-popup-content th, .leaflet-popup-content b, .leaflet-popup-content div { color: #15221a; }
+.leaflet-popup-content td { padding: 3px 10px 3px 0; border: 0; border-bottom: 1px solid #e6ebe6; white-space: nowrap; }
+.leaflet-popup-content td:first-child { color: #4a5a4f; }
+.leaflet-popup-content tr:last-child td { border-bottom: 0; }
+.leaflet-popup-content div { margin-bottom: 4px; color: #4a5a4f; }
+.leaflet-popup-close-button { color: #4a5a4f !important; }
+.leaflet-tooltip { color: #15221a; background: #ffffff; }
 .town { font: 700 12px/1 "Source Sans 3", sans-serif; color: #111; text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 2px #fff; white-space: nowrap; }
 .town i { display: inline-block; width: 6px; height: 6px; background: #111; border: 1px solid #fff; border-radius: 50%; margin-right: 4px; vertical-align: 1px; }
 .town.city { font-size: 14px; } .town.city i { border-radius: 1px; width: 8px; height: 8px; }

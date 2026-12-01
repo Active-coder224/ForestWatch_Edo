@@ -34,7 +34,9 @@ jobs:
       - name: Collect the site files
         run: |
           mkdir -p _site
-          cp Script/story/index.html _site/
+          # index.html is written without a doctype (the claude.ai artifact adds its own);
+          # a standalone page needs one, otherwise browsers render it in quirks mode.
+          { echo '<!doctype html>'; cat Script/story/index.html; } > _site/index.html
           cp -r Script/story/data Script/story/img _site/
           touch _site/.nojekyll
 
