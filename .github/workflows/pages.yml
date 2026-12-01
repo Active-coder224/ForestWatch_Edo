@@ -2,6 +2,7 @@
 # Runs on every push to main that touches the story, or by hand from the Actions tab.
 # One-time setup: Settings > Pages > Build and deployment > Source: "GitHub Actions".
 # To redeploy by hand: Actions tab > "Deploy story map" (left list) > "Run workflow".
+# The very first run in a new repo fails if Pages is not switched on yet; re-run it after setup.
 name: Deploy story map
 
 on:
