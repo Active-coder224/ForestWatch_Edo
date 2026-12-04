@@ -3,7 +3,7 @@
 **Early detection of forest-cover loss in Edo State, Nigeria, using satellite data.**
 Entry for the *ForestWatch Nigeria* challenge, Wale Lab Climate & Sustainability Innovation Hackathon 2026.
 
-Author: **Adeola Adesanmi** · December 2026
+Team: **Adeola Adesanmi** (analysis, maps and code) · **Favour Oghogho** (co-contributor and presenter) · December 2026
 
 **▶ Interactive story map: https://active-coder224.github.io/ForestWatch_Edo/**
 
